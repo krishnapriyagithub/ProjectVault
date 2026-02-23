@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <link rel="icon" href="/pvgemini2.png?v=2" type="image/png" />
+    <title>Search</title>
+     <link rel="stylesheet" href="/dashstyle.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+      integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+</head>
+<body>
+    <div class="main">
+      <div class="navbar">
+        <div class="title">
+          <img
+            src="/pvgemini3.png"
+            alt="logo"
+            class="pvlogo"
+            style="width: 50px; height: 40px"
+          />
+          <h2>ProjectVault</h2>
+        </div>
+        <button class="logout" onclick="location.href='/projectvault/logout'">
+          Logout
+        </button>
+      </div>
+    
+      <!-- Sidebar -->
+   <div class="sidebar">
+        <div
+          class="sidebar-options"
+            onclick="location.href='/projectvault/home'"
+        >
+          <i
+            class="fa-solid fa-house"
+            style="font-size: 16px; font-weight: bold"
+          ></i>
+          <p style="font-size: 16px; font-weight: bold">Home</p>
+        </div>
+        <div class="sidebar-options"style="background-color: rgb(234, 234, 234)">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <p>Search</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/active-projects'"> 
+          <i class="fa-solid fa-diagram-project"></i>
+         
+          <p>Active Projects</p>
+            
+          
+        </div>
+        <% if (user.role === 'student') { %>  
+        <div class="sidebar-options" onclick="location.href='/projectvault/contributions'">
+          <i class="fa-solid fa-people-group"></i>
+           
+          <p>Contributions</p>
+        </div>
+          <% } else { %>
+          <div class="sidebar-options" onclick="location.href='/projectvault/contributions'">
+          <i class="fa-solid fa-people-group"></i>
+           
+          <p>Contributions Review</p>
+        </div>
+            <% } %>
+      </div>
+      <div class="content">
+        <h2 style="margin-left: 50px;">Find References</h2><br>
+
+<form method="GET" action="/projectvault/search" class="search-form">
+  <div class="search-box">
+    <i class="fa-solid fa-magnifying-glass"></i>
+  <input
+    type="text"
+    name="q"
+    placeholder="Search by project title, keyword, or department..."
+    value="<%= query %>"
+    required
+  />
+  <button type="submit">Search</button></div>
+</form><br>
+
+<!-- Search Results Section -->
+    <% if (!query) { %>
+
+  <!-- Empty state (no search yet) -->
+  <div class="search-empty">
+    <h3>Let’s see what your mates are building 🚀</h3>
+    <p>
+      Search for public projects by title, keyword, department, or author.
+      You might find something exciting to collaborate on.
+    </p>
+  </div>
+
+<% } else { %>
+
+  <h3 class="search-heading">Search Results</h3>
+  <hr />
+
+  <% if (results.length === 0) { %>
+
+    <!-- No results found -->
+    <div class="search-empty">
+      <h3>No projects found 🔍</h3>
+      <p>
+        Try different keywords, a broader phrase, or another department.
+      </p>
+    </div>
+
+  <% } else { %>
+<div class="search-results">
+  <% results.forEach(project => { %>
+    <div class="search-card">
+  <div class="search-card-content">
+    <h3 style="color:darkblue;"><%= project.title %></h3>
+
+    <p class="search-desc">
+      <%= project.description?.slice(0, 150) %>...
+    </p>
+
+    <p class="search-meta">
+      Mentor: <%= project.mentor.name %> |
+      Author: <%= project.owner.name %>
+      <% if (project.partners.length > 0) { %>
+        | Co-Author: <%= project.partners.map(p => p.name).join(", ") %>
+      <% } %>
+      | Dept: <%= project.department %>
+    </p>
+  </div>
+
+  <div class="search-card-actions">
+    <div class="collab-flag"
+     title="<%= project.openForCollab
+       ? 'Open for collaboration'
+       : '' %>">
+  <i class="fa-solid <%= project.openForCollab ? 'fa-cubes' : '' %>"></i>
+</div>
+
+
+    <button
+      class="view-btn"
+      onclick="location.href='/projectvault/search/project/<%= project._id %>'"
+    >
+      View Project
+    </button>
+  </div>
+</div>
+
+  <% }) %>
+</div>
+<% if (totalPages > 1) { %>
+  <div class="pagination">
+    <% if (currentPage > 1) { %>
+      <a href="/projectvault/search?q=<%= query %>&page=<%= currentPage - 1 %>">
+        ← Previous
+      </a>
+    <% } %>
+
+    <% for (let i = 1; i <= totalPages; i++) { %>
+      <a
+        href="/projectvault/search?q=<%= query %>&page=<%= i %>"
+        class="<%= i === currentPage ? 'active' : '' %>"
+      >
+        <%= i %>
+      </a>
+    <% } %>
+
+    <% if (currentPage < totalPages) { %>
+      <a href="/projectvault/search?q=<%= query %>&page=<%= currentPage + 1 %>">
+        Next →
+      </a>
+    <% } %>
+  </div>
+<% } %>
+
+ <% } %>
+
+<% } %>
+
+      </div>

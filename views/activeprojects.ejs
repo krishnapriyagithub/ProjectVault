@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <link rel="icon" href="/pvgemini2.png?v=2" type="image/png" />
+    <title>Active-Projects</title>
+     <link rel="stylesheet" href="/dashstyle.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+      integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+</head>
+<body>
+    <div class="main">
+      <div class="navbar">
+        <div class="title">
+          <img
+            src="/pvgemini3.png"
+            alt="logo"
+            class="pvlogo"
+            style="width: 50px; height: 40px"
+          />
+          <h2>ProjectVault</h2>
+        </div>
+        <button class="logout" onclick="location.href='/projectvault/logout'">
+          Logout
+        </button>
+      </div>
+    
+       <% if (user.role === "student") { %>
+  <!-- student sidebar -->
+   <div class="sidebar">
+        <div
+          class="sidebar-options"
+            onclick="location.href='/projectvault/home'"
+        >
+          <i
+            class="fa-solid fa-house"
+            style="font-size: 16px; font-weight: bold"
+          ></i>
+          <p style="font-size: 16px; font-weight: bold">Home</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/search'">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <p>Search</p>
+        </div>
+        <div class="sidebar-options" style="background-color: rgb(234, 234, 234)">
+          <i class="fa-solid fa-diagram-project"></i>
+          <p>Active Projects</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/contributions'">
+          <i class="fa-solid fa-people-group"></i>
+          <p>Contributions</p>
+        </div>
+      </div>
+
+      <!-- student main content -->
+       <div class="content">
+        <div class="section-header"><h1 >Active Projects</h1></div>
+        
+        <div class="approved">
+             <% if (projects.length === 0) { %>
+        <p
+          style="color: grey; text-align: center; opacity: 0.5; font-size: 30px"
+        >
+          You have no active projects yet.
+        </p>
+        <% } %>
+
+                <!--project display-->
+        <div class="projects">
+          <% projects.forEach(project => { %>
+          <div class="project-card">
+            <div class="project-details">
+      <div class="project-card-header">
+
+  <!-- Top row: badge + collab icon -->
+  <div class="project-card-top">
+    
+    <!--collaboration request handling badge-->
+    <% if (project.owner && project.owner._id.toString() === user._id.toString() && project.pendingCollabCount > 0) { %>
+      <div class="collab-badge">
+        <span class="badge-text">
+          <%= project.pendingCollabCount %> Pending Collaboration Request<%= project.pendingCollabCount > 1 ? 's' : '' %>
+        </span>
+        <span class="view-link" onclick="openCollabRequests('<%= project._id %>')">
+          View
+        </span>
+      </div>
+    <% } %>
+    <!--approved contributions merging -->
+    <% if (
+  project.owner._id.toString() === user._id.toString() &&
+  approvedMap &&
+  approvedMap[project._id.toString()] > 0
+) { %>
+  <div class="merge-badge">
+    <span class="badge-text">
+      <%= approvedMap[project._id.toString()] %> Approved Contribution<%= approvedMap[project._id.toString()] > 1 ? 's' : '' %>
+    </span>
+    <span class="view-link"
+          onclick="openMergePanel('<%= project._id %>')">
+      Merge
+    </span>
+  </div>
+<% } %>
+
+
+    <% if (project.status === 'completed') { %>
+      <i
+        class="fa-solid <%= project.openForCollab ? 'fa-cubes' : 'fa-cube' %> collab-toggle-icon"
+        title="<%= project.openForCollab ? 'Open for collaboration' : 'Not open for collaboration' %>"
+        <% if (user._id.toString() === project.owner._id.toString() && project.isPublic) { %>
+          onclick="toggleCollab('<%= project._id %>', <%= project.openForCollab %>)"
+        <% } %>
+      ></i>
+    <% } %>
+  </div>
+
+  <!-- Title row -->
+  <h3 class="project-title"><%= project.title %></h3>
+
+</div>
+
+            <p class="mentor">Mentor: <%= project.mentor.name %></p>
+          <p class="partner">
+  Partners:
+  <%
+    let otherPeople = [];
+
+    if (project.owner._id.toString() !== user._id.toString()) {
+      otherPeople.push(project.owner.name);
+    }
+
+    project.partners.forEach(p => {
+      if (p._id.toString() !== user._id.toString()) {
+        otherPeople.push(p.name);
+      }
+    });
+  %>
+
+  <%= otherPeople.length > 0 ? otherPeople.join(", ") : "None" %>
+</p>
+            
+            <p>
+  <% if (project.owner._id.toString() !== user._id.toString()) { %>
+    Created by: <%= project.owner.name %>
+  <% } else { %>
+    Created by: You
+  <% } %>
+</p>
+<% if (project.mentorFeedback) { %>
+  <div class="mentor-feedback">
+    <strong>Mentor Feedback:</strong>
+    <p><%= project.mentorFeedback %></p>
+  </div>
+<% } %>
+
+
+            </div>
+            <!-- Visibility Capsule -->
+<span
+  class="visibility-capsule <%= project.isPublic ? 'public' : 'private' %>"
+  <% if (
+    user._id.toString() === project.owner._id.toString() &&
+    project.status === 'completed'
+  ) { %>
+    onclick="toggleVisibility('<%= project._id %>', <%= project.isPublic %>)"
+    style="cursor:pointer"
+  <% } else { %>
+    style="cursor:default; opacity:0.6"
+  <% } %>
+  title="<%= project.isPublic
+    ? 'Public project (visible to others)'
+    : 'Private project (only visible to you)' %>"
+>
+  <i class="fa-solid <%= project.isPublic ? 'fa-lock-open' : 'fa-lock' %>"></i>
+  <%= project.isPublic ? 'Public' : 'Private' %>
+</span>
+
+            <div class="status-and-options">
+            <p class="status <%= project.status %>">
+              Status: <%= project.status %>
+            </p>
+            <div class="edit-project">
+              <i class="fa-solid fa-eye view" onclick="openViewModal('<%= project._id %>')"></i>
+              <i
+    class="fa-solid fa-pencil  <%= project.status === 'completed' ? 'disabled-icon' : '' %>" style="pointer-events: auto;" data-project='<%- JSON.stringify(project) %>'
+    onclick="openEditApproved(this)"
+  ></i>
+              <i class="fa-solid fa-trash-can disabled-icon" ></i>
+            </div>
+            </div>
+          </div>
+          <% }) %>
+        </div>
+       
+            
+            
+        </div><br><br>
+        
+       </div>
+
+       <!-- edit approved project (active projects) -->
+<div class="modal edit-modal" id="edit-approved-modal">
+  <div class="modal-form">
+
+    <div class="form-head">
+      <h3>Edit Project (Send for Review)</h3>
+      <i class="fa-regular fa-circle-xmark closebtn"
+         onclick="closeEditApprovedModal()"></i>
+    </div>
+
+    <div class="fillform">
+      <form
+        method="POST"
+        enctype="multipart/form-data"
+        id="editApprovedForm"
+      >
+        <!-- SAME FIELD NAMES -->
+
+        <label class="modal-label">Title</label>
+        <input class="modal-input" name="title" id="edit_title" required /><br>
+
+        <label class="modal-label">Description</label>
+        <input class="modal-input" name="description" id="edit_description" /><br>
+
+        <label class="modal-label">Keywords</label>
+        <input class="modal-input" name="keywords" id="edit_keywords" /><br>
+
+        <label class="modal-label">Project URL</label>
+        <input class="modal-input" name="url" id="edit_url" />
+
+        <!-- existing files -->
+        <div class="existing-files" id="editExistingFiles"></div>
+        <input type="hidden" name="deletedFiles" id="editDeletedFiles" />
+
+        <label class="modal-label">Upload File</label>
+        <input type="file" name="file" class="modal-input" />
+
+        <br /><br />
+        <button type="submit" class="createbtn">
+          Send for Review
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<% } %>
+
+
+
+
+
+<!--Mentor area starts from here-->
+
+<% if (user.role === "mentor") { %>
+  <!-- mentor sidebar -->
+
+  <div class="sidebar">
+        <div
+          class="sidebar-options"
+          onclick="location.href='/projectvault/home'"
+        >
+          <i
+            class="fa-solid fa-house"
+            style="font-size: 16px; font-weight: bold"
+          ></i>
+          <p style="font-size: 16px; font-weight: bold">Home</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/search'">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <p>Search</p>
+        </div>
+        <div class="sidebar-options" style="background-color: rgb(234, 234, 234)">
+          <i class="fa-solid fa-diagram-project"></i>
+          <p>Active Projects</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/contributions'">
+          <i class="fa-solid fa-people-group"></i>
+          <p>Contributions Review </p>
+        </div>
+      </div>
+
+      <!--Mentor Content-->
+
+      <div class="content">
+        <div class="section-header"><h1 >Active Projects</h1></div>
+        <div class="approved">
+           <% if (projects.length === 0) { %>
+        <p
+          style="color: grey; text-align: center; opacity: 0.5; font-size: 30px"
+        >
+          You have no active projects to review.
+        </p>
+        <% } %>
+
+        <!--project display-->
+        <div class="projects">
+          <% projects.forEach(project => { %>
+
+            
+          <div class="project-card <%= project.needsReview ? 'needs-review' : '' %>">
+
+            <div class="project-details">
+            <h3 style="color:darkblue;"><%= project.title %></h3>
+            <p> Created by: <%= project.owner.name %></p>
+
+          <p class="partner">
+  Partners:
+  <%= project.partners.length > 0 ? project.partners.map(p => p.name).join(", ") : "None" %>
+    
+</p>
+
+            
+   
+            </div>
+            <div class="status-and-options">
+            <p class="status <%= project.status %>">
+              Status: <%= project.status %>
+            </p>
+            
+          <button type="button" class="viewbtn" onclick="openViewModal('<%= project._id %>')" > <i class="fa-solid fa-magnifying-glass"></i>View Project</button>
+             
+            
+          </div>
+          
+        </div>
+        
+        <% }) %>
+        
+        </div>
+
+        </div>
+
+
+        
+       </div>
+<% } %>
+
+
+<!--view project form -->
+<!-- common view project modal -->
+<% projects.forEach(project => { %>
+  <div class="mentor-modal" id="view-<%= project._id %>">
+    <div class="mentor-modal-form">
+
+      <div class="mentor-form-head">
+        <i class="fa-regular fa-circle-xmark mentor-closebtn"
+           onclick="closeViewModal('<%= project._id %>')"
+           style="cursor:pointer"></i>
+      </div>
+      <!--SCROLLABLE BODY-->
+      <div class="mentor-modal-body">
+      <h2 style="color:darkblue"><%= project.title %></h2><br>
+
+      <h4>Project Details:</h4>
+      <div class="mentor-project-details">
+
+        <p><strong>Mentor:</strong> <%= project.mentor.name %></p>
+
+        <p><strong>Owner:</strong> <%= project.owner.name %></p>
+
+        <p><strong>Partners:</strong>
+          <%= project.partners.length > 0
+              ? project.partners.map(p => p.name).join(", ")
+              : "None" %>
+        </p>
+
+        <p><strong>Keywords:</strong>
+          <%= project.keywords.join(", ") %>
+        </p>
+
+        <p><strong>Status:</strong> <%= project.status %></p>
+      </div>
+
+      <p><strong>Created At:</strong>
+        <%= project.createdAt.toDateString() %>
+      </p><br>
+
+      <!-- Visibility +collaboration (Read-only) -->
+<div class="view-meta-row"style="margin-top:2px;">
+  <!-- Visibility Capsule -->
+  <span
+    class="visibility-capsule <%= project.isPublic ? 'public' : 'private' %>"
+    style="cursor: default;"
+    title="<%= project.isPublic
+      ? 'This project is public'
+      : 'This project is private' %>"
+  >
+    <i class="fa-solid <%= project.isPublic ? 'fa-lock-open' : 'fa-lock' %>"></i>
+    <%= project.isPublic ? 'Public' : 'Private' %>
+  </span>
+   <!-- Collaboration Icon -->
+  <i
+    class="fa-solid <%= project.openForCollab ? 'fa-cubes' : 'fa-cube' %> collab-view-icon"
+    title="<%= project.openForCollab
+      ? 'Open for collaboration'
+      : 'Not open for collaboration' %>"
+  ></i>
+</div><br>
+
+
+      <h4>Project Description:</h4>
+      <p><%= project.description %></p><br>
+
+<% if (project.mentorFeedback) { %>
+  
+  <div class="mentor-feedback">
+    <strong> Previous Mentor Feedback:</strong>
+    <p><%= project.mentorFeedback %></p>
+  </div>
+<% } %>
+
+      <h4>Supporting Files:</h4>
+      <div class="supporting-files"
+           style="background-color:rgb(196,196,195);padding:10px;border-radius:5px;margin:10px;">
+
+        <% if (project.projectUrl) { %>
+          <p>
+            <strong>Project Link:</strong>
+            <a href="<%= project.projectUrl %>" target="_blank">Open link</a>
+          </p>
+        <% } %>
+
+        <% if (project.files.length > 0) { %>
+          <p><strong>Files:</strong></p>
+          <ul>
+            <% project.files.forEach(file => { %>
+              <li>
+                <a href="/projectvault/file/<%= project._id %>/<%= file.filename %>" target="_blank">
+                  <%= file.filename %>
+                </a>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
+      </div>
+        <% if (project.status === "completed" && project.publicContributions.length > 0) { %>
+
+  <h4 style="margin-top:20px;">Public Collaborations</h4>
+
+  <div class="active-public-collabs-section">
+
+    <% project.publicContributions.forEach(contrib => { %>
+
+      <div class="active-public-collab-card">
+
+        <div class="active-public-collab-header">
+          <div class="avatar-circle">
+            <%= contrib.contributor.name.charAt(0).toUpperCase() %>
+          </div>
+
+          <div>
+            <strong><%= contrib.contributor.name %></strong>
+            <p style="font-size:13px; opacity:0.7;">
+              <%= contrib.contributor.department %> •
+              Merged on <%= contrib.mergedAt.toDateString() %>
+            </p>
+          </div>
+        </div>
+
+        <p><strong>Title:</strong> <%= contrib.changes?.title || "-" %></p>
+        <p><strong>Description:</strong> <%= contrib.changes?.description || "-" %></p>
+
+        <% if (contrib.files.length > 0) { %>
+          <p><strong>Files:</strong></p>
+          <ul>
+            <% contrib.files.forEach(file => { %>
+              <li>
+                <a href="/projectvault/file/<%= project._id %>/<%= file.filename %>" target="_blank">
+                  <%= file.filename %>
+                </a>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
+
+      </div>
+
+    <% }) %>
+
+  </div>
+
+<% } %>
+      </div>
+
+
+      <!-- Mentor actions -->
+      <% if (user.role === "mentor" && project.status === "approved") { %>
+        <div class="mentor-modal-footer">
+  <h4>Mentor Review</h4>
+
+  <form
+    action="/projectvault/mentor/review/<%= project._id %>"
+    method="POST"
+  >
+    <textarea
+      name="feedback"
+      rows="2"
+      placeholder="Write suggestions or review comments here..."
+      class="modal-input "
+      required
+    ><%= project.mentorFeedback || "" %></textarea>
+
+    <br /><br />
+    <div class="review-options" style="display: flex; gap: 10px;">
+    <button type="submit" class="approvebtn">
+      Send Review
+    </button> 
+    </form>
+    <button class="completebtn" onclick="confirmComplete('<%= project._id %>')"
+        type="button"
+       >
+       Complete</button>
+    
+</div>
+
+  
+  </div>
+  
+<% } %>
+
+    </div>
+  </div>
+<% }) %>
+
+<!--collaboration request modal-->
+<div class="collab-modal" id="collab-requests-modal">
+  <div class="collab-modal-form wide">
+
+    <div class="form-head">
+      <h3>Collaboration Requests</h3>
+      <i class="fa-regular fa-circle-xmark"
+         onclick="closeCollabRequests()"></i>
+    </div>
+
+    <div class="collab-requests-body" id="collabRequestsBody">
+      <!-- injected dynamically -->
+    </div>
+
+  </div>
+</div>
+
+<!-- Merge Modal -->
+<div class="merge-modal" id="mergeModal">
+  <div class="merge-modal-content">
+
+    <div class="merge-modal-header">
+      <h2>Approved Contributions</h2>
+      <i class="fa-regular fa-circle-xmark"
+         onclick="closeMergeModal()"></i>
+    </div>
+
+    <div class="merge-modal-body" id="mergeModalBody">
+      <div class="merge-slider-wrapper">
+
+  <button class="slider-arrow left" onclick="prevContribution()">
+    <i class="fa-solid fa-chevron-left"></i>
+  </button>
+
+  <div class="merge-slider-content" id="mergeSliderContent">
+    <!-- JS will inject card here -->
+  </div>
+
+  <button class="slider-arrow right" onclick="nextContribution()">
+    <i class="fa-solid fa-chevron-right"></i>
+  </button>
+
+</div>
+    </div>
+
+  </div>
+</div>
+
+
+<script>
+  function openViewModal(projectId) {
+    const modal = document.getElementById("view-" + projectId);
+    if (modal) modal.style.display = "flex";
+  }
+
+  function closeViewModal(projectId) {
+    const modal = document.getElementById("view-" + projectId);
+    if (modal) modal.style.display = "none";
+  }
+  function confirmComplete(id) {
+    const ok = confirm(
+      "Marking this project as completed means you are satisfied with the latest changes. This action is final. Continue?"
+    );
+    if (ok) {
+      location.href = `/projectvault/mentor/complete/${id}`;
+    }
+  }
+
+</script>
+<% if (user.role === "student") { %>
+  <script>
+
+     const approvedVersionsData = <%- JSON.stringify(approvedVersions || []) %>;
+   let collabRequests = [];
+let collabIndex = 0;
+let mergeIndex = 0;
+let currentProjectId = null;
+
+     // Edit Approved Project Modal Functions
+  let deletedFiles = [];
+
+function openEditApproved(el) {
+  const project = JSON.parse(el.dataset.project);
+  alert("Editing this project will send it for review again.");
+  document.getElementById("editApprovedForm").action =
+    `/projectvault/edit/${project._id}`;
+
+  document.getElementById("edit_title").value = project.title;
+  document.getElementById("edit_description").value = project.description || "";
+  document.getElementById("edit_keywords").value =
+    project.keywords ? project.keywords.join(", ") : "";
+  document.getElementById("edit_url").value = project.projectUrl || "";
+
+  loadExistingFilesForEdit(project);
+
+  document.getElementById("edit-approved-modal").style.visibility = "visible";
+}
+
+function closeEditApprovedModal() {
+  document.getElementById("edit-approved-modal").style.visibility = "hidden";
+}
+
+function loadExistingFilesForEdit(project) {
+  const container = document.getElementById("editExistingFiles");
+  container.innerHTML = "";
+  deletedFiles = [];
+  document.getElementById("editDeletedFiles").value = "";
+
+  if (!project.files) return;
+
+  project.files.forEach(file => {
+    const chip = document.createElement("div");
+    chip.className = "file-chip";
+    chip.dataset.filename = file.filename;
+    chip.innerHTML = `
+      <span>${file.filename}</span>
+      <span class="remove-file">✖</span>
+    `;
+    container.appendChild(chip);
+  });
+
+  document.querySelectorAll(".remove-file").forEach(btn => {
+    btn.onclick = e => {
+      const chip = e.target.closest(".file-chip");
+      deletedFiles.push(chip.dataset.filename);
+      chip.remove();
+      document.getElementById("editDeletedFiles").value =
+        JSON.stringify(deletedFiles);
+    };
+  });
+}
+ function toggleVisibility(projectId, isPublic) {
+    const msg = isPublic
+      ? "Do you want to make this project PRIVATE?\nIt will no longer be visible to others."
+      : "Do you want to make this project PUBLIC?\nIt will be visible to everyone.";
+
+    if (confirm(msg)) {
+      location.href = `/projectvault/project/toggle-visibility/${projectId}`;
+    }
+  }
+
+   function toggleCollab(projectId, isOpen) {
+    const msg = isOpen
+      ? "Close this project for collaboration?"
+      : "Open this project for collaboration?\nOthers will be able to contribute.";
+
+    if (confirm(msg)) {
+      location.href = `/projectvault/project/toggle-collab/${projectId}`;
+    }
+  }
+
+
+
+function openCollabRequests(projectId) {
+  currentProjectId = projectId;
+  collabIndex = 0;
+
+  //  OPEN MODAL IMMEDIATELY
+  const modal = document.getElementById("collab-requests-modal");
+  modal.style.display = "flex";
+
+  // temporary loading state
+  document.getElementById("collabRequestsBody").innerHTML =
+    "<p style='text-align:center;opacity:0.6'>Loading requests...</p>";
+
+  // THEN fetch
+  fetch(`/projectvault/collab/requests/${projectId}`)
+    .then(res => {
+      if (!res.ok) {
+        throw new Error("HTTP " + res.status);
+      }
+      return res.json();
+    })
+    .then(data => {
+      collabRequests = data.requests || [];
+
+      if (collabRequests.length === 0) {
+        renderEmptyState();
+      } else {
+        renderCurrentRequest();
+      }
+    })
+    .catch(err => {
+      console.error("Collab fetch failed:", err);
+      document.getElementById("collabRequestsBody").innerHTML =
+        "<p style='color:red;text-align:center'>Failed to load collaboration requests</p>";
+    });
+}
+
+
+function renderCurrentRequest() {
+ 
+  const container = document.getElementById("collabRequestsBody");
+  const req = collabRequests[collabIndex];
+
+
+ container.innerHTML = `
+  <div class="collab-request-card">
+
+    <div class="collab-nav">
+      ${
+        collabRequests.length > 1
+          ? `
+            <button onclick="prevRequest()" ${collabIndex === 0 ? "disabled" : ""}>◀</button>
+            <span>${collabIndex + 1} of ${collabRequests.length}</span>
+            <button onclick="nextRequest()" ${collabIndex === collabRequests.length - 1 ? "disabled" : ""}>▶</button>
+          `
+          : ""
+      }
+    </div>
+
+    <div class="collab-user">
+      <div class="avatar">
+        ${req.requestedBy.name.charAt(0)}
+      </div>
+      <div>
+        <h4>${req.requestedBy.name}</h4>
+        <p class="dept">Department: ${req.requestedBy.department || "-"}</p>
+      </div>
+    </div>
+
+    <div class="collab-message-box">
+      <h5>Message</h5>
+      <p>${req.message}</p>
+    </div>
+
+    <p class="collab-date">
+      Requested on: ${new Date(req.requestedOn).toDateString()}
+    </p>
+
+    <div class="collab-actions">
+      <button class="reject-btn" onclick="processDecision('${req._id}', 'rejected')">
+        Reject
+      </button>
+      <button class="accept-btn" onclick="processDecision('${req._id}', 'accepted')">
+        Accept
+      </button>
+    </div>
+
+  </div>
+`;
+
+}
+function nextRequest() {
+  if (collabIndex < collabRequests.length - 1) {
+    collabIndex++;
+    renderCurrentRequest();
+  }
+}
+
+function prevRequest() {
+  if (collabIndex > 0) {
+    collabIndex--;
+    renderCurrentRequest();
+  }
+}
+
+function processDecision(requestId, decision) {
+  const msg =
+    decision === "accepted"
+      ? "Accept this collaboration request?"
+      : "Reject this collaboration request?";
+
+  if (!confirm(msg)) return;
+
+  fetch(`/projectvault/collab/decision/${requestId}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ decision })
+  })
+    .then(res => res.json())
+    .then(() => {
+      // Remove handled request from modal
+      collabRequests.splice(collabIndex, 1);
+
+      // Update badge on project card
+      updateCollabBadge(currentProjectId);
+
+      // Adjust index
+      if (collabIndex >= collabRequests.length) {
+        collabIndex = collabRequests.length - 1;
+      }
+
+      if (collabRequests.length === 0) {
+        renderEmptyState();
+      } else {
+        renderCurrentRequest();
+      }
+    })
+    .catch(err => {
+      console.error(err);
+      alert("Failed to process request");
+    });
+}
+
+
+function renderEmptyState() {
+  const container = document.getElementById("collabRequestsBody");
+  container.innerHTML = `
+    <p style="text-align:center; opacity:0.6; font-size:18px;">
+      No pending collaboration requests 🎉
+    </p>
+  `;
+}
+
+function closeCollabRequests() {
+  const modal = document.getElementById("collab-requests-modal");
+  modal.style.display = "none";
+}
+function updateCollabBadge(projectId) {
+  const card = document.querySelector(
+    `.project-card [onclick="openCollabRequests('${projectId}')"]`
+  );
+
+  if (!card) return;
+
+  const badge = card.closest(".collab-badge");
+  if (!badge) return;
+
+  // Decrement count
+  const text = badge.querySelector(".badge-text");
+  let count = parseInt(text.innerText);
+
+  count--;
+
+  if (count <= 0) {
+    // Remove badge completely
+    badge.remove();
+  } else {
+    // Update text
+    text.innerText =
+      count + " Pending Collaboration Request" + (count > 1 ? "s" : "");
+  }
+}
+
+
+// Merge Panel Functions
+
+ 
+function renderContribution() {
+  
+  const container = document.getElementById("mergeSliderContent");
+  const version = approvedVersionsData[mergeIndex];
+
+  if (!version) {
+    container.innerHTML = "<p>No contributions available.</p>";
+    return;
+  }
+
+  const initial = version.contributor.name.charAt(0).toUpperCase();
+
+  container.innerHTML = `
+    <div class="merge-card">
+
+      <div style="display:flex; gap:15px; align-items:center;">
+        <div class="avatar-circle">${initial}</div>
+        <div>
+          <h3>${version.contributor.name}</h3>
+          <p>${version.contributor.department || ""}</p>
+        </div>
+      </div>
+
+      <hr style="margin:15px 0;">
+
+      <p><strong>Title:</strong> ${version.changes?.title || "-"}</p>
+      <p><strong>Description:</strong> ${version.changes?.description || "-"}</p>
+
+      <p><strong>Files:</strong></p>
+      ${
+        version.files.length > 0
+        ? version.files.map(f =>
+            `<a href="/projectvault/file/${version.projectId._id}/${f.filename}" target="_blank">${f.filename}</a><br>`
+          ).join("")
+        : "<p>No files</p>"
+      }
+
+      <div style="margin-top:20px; text-align:right;">
+        <button class="primary-btn" onclick="mergeContribution('${version._id}')">
+          Merge
+        </button>
+      </div>
+
+    </div>
+  `;
+}
+
+function nextContribution() {
+  if (mergeIndex < approvedVersionsData.length - 1) {
+    mergeIndex++;
+    renderContribution();
+  }
+}
+
+function prevContribution() {
+  if (mergeIndex > 0) {
+    mergeIndex--;
+    renderContribution();
+  }
+}
+
+function openMergePanel(projectId) {
+  try{
+    mergeIndex = 0;
+    renderContribution();
+    document.getElementById("mergeModal").style.display = "flex";
+  } catch (err) {
+    console.error("Error opening merge panel:", err);
+  }
+}
+
+function closeMergeModal() {
+  document.getElementById("mergeModal").style.display = "none";
+}
+
+function mergeContribution(versionId) {
+
+  if (!confirm("Are you sure you want to merge this contribution? It will become publicly visible.")) return;
+
+  fetch(`/projectvault/contributions/merge/${versionId}`, {
+    method: "POST"
+  })
+  .then(res => res.json())
+  .then(() => {
+    alert("Contribution merged successfully!");
+    closeMergeModal();
+    location.reload();
+  })
+  .catch(() => alert("Merge failed"));
+}
+
+  
+  </script>
+  <% } %>
+
+
+</body>
+</html>

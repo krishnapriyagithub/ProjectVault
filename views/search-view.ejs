@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+     <link rel="icon" href="/pvgemini2.png?v=2" type="image/png" />
+    <title>Search</title>
+     <link rel="stylesheet" href="/dashstyle.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+      integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+</head>
+<body>
+    <div class="main">
+      <div class="navbar">
+        <div class="title">
+          <img
+            src="/pvgemini3.png"
+            alt="logo"
+            class="pvlogo"
+            style="width: 50px; height: 40px"
+          />
+          <h2>ProjectVault</h2>
+        </div>
+        <button class="logout" onclick="location.href='/projectvault/logout'">
+          Logout
+        </button>
+      </div>
+    
+      <!-- Sidebar -->
+   <div class="sidebar">
+        <div
+          class="sidebar-options"
+            onclick="location.href='/projectvault/home'"
+        >
+          <i
+            class="fa-solid fa-house"
+            style="font-size: 16px; font-weight: bold"
+          ></i>
+          <p style="font-size: 16px; font-weight: bold">Home</p>
+        </div>
+        <div class="sidebar-options"style="background-color: rgb(234, 234, 234)">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <p>Search</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/active-projects'"> 
+          <i class="fa-solid fa-diagram-project"></i>
+         
+          <p>Active Projects</p>
+            
+          
+        </div>
+        <% if (user.role === 'student') { %>  
+        <div class="sidebar-options" onclick="location.href='/projectvault/contributions'">
+          <i class="fa-solid fa-people-group"></i>
+           
+          <p>Contributions</p>
+        </div>
+          <% } else { %>
+          <div class="sidebar-options" onclick="location.href='/projectvault/contributions'">
+          <i class="fa-solid fa-people-group"></i>
+           
+          <p>Contributions Review</p>
+        </div>
+            <% } %>
+      </div>
+
+      <!--content-->
+      <div class="content">
+    
+
+        <div class="project-view-page">
+      
+       <div class="project-header">
+  <div>
+    <h1 class="project-title"><%= project.title %></h1>
+    <span class="status-pill completed">Completed</span>
+  </div>
+  <% if (project.openForCollab && user.role === "student") { %>
+  <button
+    class="primary-btn"
+    <% if (hasPendingCollabRequest) { %> disabled <% } %>
+    onclick="openCollabModal()"
+  >
+    <% if (hasPendingCollabRequest) { %>
+      Request Sent ⏳
+    <% } else { %>
+      Request Collaboration
+    <% } %>
+  </button>
+<% } %>
+
+</div>
+<div class="project-grid">
+
+  <!-- LEFT COLUMN -->
+  <div class="left-column">
+
+    <!-- Abstract -->
+    <div class="view-card abstract">
+      <h3>Abstract / Description</h3>
+      <p><%= project.description %></p>
+    </div>
+
+    <!-- Supporting Files -->
+    <div class="view-card">
+      <h3>Supporting Files</h3>
+
+      <% if (project.projectUrl) { %>
+        <p>
+          <b>Project Link:</b>
+          <a href="<%= project.projectUrl %>" target="_blank">Open link</a>
+        </p>
+      <% } %>
+       <br>
+      <% if (project.files.length > 0) { %>
+        <b>Files:</b>
+        <ul>
+          <% project.files.forEach(file => { %>
+            <li>
+              <a href="/projectvault/file/<%= project._id %>/<%= file.filename %>">
+                <%= file.filename %>
+              </a>
+            </li>
+          <% }) %>
+        </ul>
+      <% } %>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-column">
+
+    <!-- Tech Stack -->
+    <div class="view-card">
+      <h3>Tech Stack / Keywords</h3>
+      <div class="pill-container">
+        <% project.keywords.forEach(k => { %>
+          <span class="pill"><%= k %></span>
+        <% }) %>
+      </div>
+    </div>
+
+    <!-- People -->
+    <div class="view-card">
+      <h3>People Involved</h3>
+      <p><span class="role">Author:</span> <%= project.owner.name %></p>
+      <p><span class="role">Mentor:</span> <%= project.mentor.name %></p>
+
+      <% if (project.partners.length > 0) { %>
+        <p>
+          <span class="role">Co-Authors:</span>
+          <%= project.partners.map(p => p.name).join(", ") %>
+        </p>
+      <% } %>
+    </div>
+
+    <!-- Contributions -->
+    <div class="view-card">
+      <h3>Public Collaborations</h3>
+      <% if (publicContributions.length === 0) { %>
+  <p>No public contributions yet.</p>
+<% } else { %>
+   <div class="search-contributions">
+  <div class="contribution-timeline">
+    <% publicContributions.forEach(contribution => { %>
+
+     <div class="search-contribution-card"
+     onclick="openPublicCollabsModal('<%= contribution._id %>')">
+
+  <div class="contribution-avatar">
+    <%= contribution.contributor.name.charAt(0).toUpperCase() %>
+  </div>
+
+  <div class="contribution-text">
+    <div class="contribution-name">
+      <%= contribution.contributor.name %>
+    </div>
+
+    <div class="contribution-meta">
+      <%= contribution.contributor.department || "-" %> • 
+      <%= new Date(contribution.mergedAt).toDateString() %>
+    </div>
+  </div>
+
+  <div class="contribution-arrow">
+    <i class="fa-solid fa-chevron-right"></i>
+  </div>
+
+</div>
+
+    <% }) %>
+  </div>
+   </div>
+<% } %>
+    </div>
+
+  </div>
+</div>
+
+      </div>
+      </div>
+      </div>
+
+      <!--collab request modal-->
+      <div class="modal" id="collabModal">
+  <div class="modal-form" style="min-width: 500px;">
+    
+    <div class="form-head">
+      <h3>
+        Request to Collaborate: <%= project.title %>
+      </h3>
+      <i class="fa-regular fa-circle-xmark"
+         style="cursor:pointer"
+         onclick="closeCollabModal()"></i>
+    </div>
+
+    <p style="margin-top:10px; color:#666; padding: 5px;">
+      Tell <strong><%= project.owner.name %></strong> why you'd like to contribute
+    </p>
+
+    <label class="modal-label" style="margin-top:15px; padding: 5px;">
+      Your Message
+    </label>
+    <form action ="/projectvault/collab/request/<%= project._id %>" method="POST">
+    <textarea
+      class="modal-input"
+      rows="5"
+      name="message"
+      placeholder="Explain your interest, relevant skills, and how you plan to contribute (minimum 50 characters)"
+    ></textarea>
+
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
+      <button type="button" class="cancelbtn" onclick="closeCollabModal()">Cancel</button>
+      <button class="primary-btn">
+        Submit Request
+      </button>
+    </div>
+    </form>
+
+  </div>
+</div>
+<!-- Public Contribution Modal -->
+<div class="public-collabs-modal" id="publicCollabsModal">
+  <div class="public-collabs-content">
+
+    <div class="public-collabs-header">
+      <h2>Contribution Details</h2>
+      <i class="fa-regular fa-circle-xmark"
+         onclick="closePublicCollabsModal()"></i>
+    </div>
+
+    <div class="public-collabs-body" id="publicCollabsBody">
+      <!-- Injected dynamically -->
+    </div>
+
+  </div>
+</div>
+     <script>
+  function openCollabModal() {
+    document.getElementById("collabModal").style.visibility = "visible";
+  }
+
+  function closeCollabModal() {
+    document.getElementById("collabModal").style.visibility = "hidden";
+  }
+  
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("collab") === "success") {
+    alert("Collaboration request submitted successfully!\nYou’ll be notified once the owner responds.");
+    
+    // Clean URL so alert doesn't reappear on refresh
+    window.history.replaceState({}, document.title, window.location.pathname);
+  }
+function openContributionModal(versionId) {
+  window.location.href = `/projectvault/contribution/view/${versionId}`;
+}
+const publicContributionsData = <%- JSON.stringify(publicContributions)  || [] %>;
+function openPublicCollabsModal(versionId) {
+
+  const version = publicContributionsData.find(
+    v => v._id === versionId
+  );
+
+  if (!version) return;
+
+  const body = document.getElementById("publicCollabsBody");
+
+  body.innerHTML = `
+    <div style="display:flex; gap:15px; align-items:center;">
+      <div class="avatar-circle">
+        ${version.contributor.name.charAt(0).toUpperCase()}
+      </div>
+      <div>
+        <h3>${version.contributor.name}</h3>
+        <p>${version.contributor.department || ""}</p>
+        <small>Merged on ${new Date(version.mergedAt).toDateString()}</small>
+      </div>
+    </div>
+
+    <hr style="margin:20px 0;">
+
+    <div class="public-collabs-section">
+      <strong>Title</strong>
+      <p>${version.changes?.title || "-"}</p>
+    </div>
+
+    <div class="public-collabs-section">
+      <strong>Description</strong>
+      <p>${version.changes?.description || "-"}</p>
+    </div>
+
+    <div class="public-collabs-section">
+      <strong>Files</strong>
+      ${
+        version.files && version.files.length > 0
+        ? version.files.map(f =>
+            `<a href="/projectvault/file/${version.projectId}/${f.filename}" target="_blank">${f.filename}</a><br>`
+          ).join("")
+        : "<p>No files</p>"
+      }
+    </div>
+  `;
+
+  document.getElementById("publicCollabsModal").style.display = "flex";
+}
+
+function closePublicCollabsModal() {
+  document.getElementById("publicCollabsModal").style.display = "none";
+}
+
+
+
+  
+</script>
+
+      </body>
+      </html>

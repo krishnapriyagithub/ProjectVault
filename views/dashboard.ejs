@@ -1,0 +1,533 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/pvgemini2.png?v=2" type="image/png" />
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="/dashstyle.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+      integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+  </head>
+  <body>
+    <div class="main">
+      <div class="navbar">
+        <div class="title">
+          <img
+            src="/pvgemini3.png"
+            alt="logo"
+            class="pvlogo"
+            style="width: 50px; height: 40px"
+          />
+          <h2>ProjectVault</h2>
+        </div>
+        <button class="logout" onclick="location.href='/projectvault/logout'">
+          Logout
+        </button>
+      </div>
+      <% if (user.role === "student") { %>
+      <!-- student sidebar -->
+
+      <div class="sidebar">
+        <div
+          class="sidebar-options"
+          style="background-color: rgb(234, 234, 234)"
+        >
+          <i
+            class="fa-solid fa-house"
+            style="font-size: 16px; font-weight: bold"
+          ></i>
+          <p style="font-size: 16px; font-weight: bold">Home</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/search'">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <p>Search</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/active-projects'">
+          <i class="fa-solid fa-diagram-project"></i>
+          <p>Active Projects</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/contributions'">
+          <i class="fa-solid fa-people-group"></i>
+          <p>Contributions</p>
+        </div>
+      </div>
+
+      <!--main content of student-->
+      <div class="content">
+        <h2>Welcome, <%= user.name %> 😊</h2>
+       <br /><br /><br /><br />
+        <% if (projects.length === 0) { %>
+        <p
+          style="color: grey; text-align: center; opacity: 0.5; font-size: 30px"
+        >
+          You have no projects to display.
+        </p>
+        <% } %>
+
+        <!--project display-->
+        <div class="projects">
+          <% projects.forEach(project => { %>
+            <% if (project.status === "pending" || project.status === "rejected") { %>
+          <div class="project-card">
+            <div class="project-details">
+            <h3 style="color:darkblue;"><%= project.title %></h3>
+            <p class="mentor">Mentor: <%= project.mentor.name %></p>
+          <p class="partner">
+  Partners:
+  <%
+    let otherPeople = [];
+
+    if (project.owner._id.toString() !== user._id.toString()) {
+      otherPeople.push(project.owner.name);
+    }
+
+    project.partners.forEach(p => {
+      if (p._id.toString() !== user._id.toString()) {
+        otherPeople.push(p.name);
+      }
+    });
+  %>
+
+  <%= otherPeople.length > 0 ? otherPeople.join(", ") : "None" %>
+</p>
+            
+            <p>
+  <% if (project.owner._id.toString() !== user._id.toString()) { %>
+    Created by: <%= project.owner.name %>
+  <% } else { %>
+    Created by: You
+  <% } %>
+</p>
+
+            </div>
+            <div class="status-and-options">
+            <p class="status <%= project.status %>">
+              Status: <%= project.status %>
+            </p>
+            <div class="edit-project">
+              <i class="fa-solid fa-eye view" data-id="<%= project._id %>" ></i>
+              <i class="fa-solid fa-pencil edit <%= project.owner._id.toString() !== user._id.toString() || project.status === 'rejected' ? 'disabled-icon' : '' %>" data-project='<%- JSON.stringify(project) %>'></i>
+              <i class="fa-solid fa-trash-can delete <%= project.owner._id.toString() !== user._id.toString() ? 'disabled-icon' : '' %>" data-id="<%= project._id %>" ></i>
+            </div>
+            </div>
+          </div>
+          <% } %>
+          <% }) %>
+        </div>
+
+        <br /><br /><br />
+        <div class="create">
+          <button class="createbtn">Create New Project</button>
+        </div>
+      </div>
+
+      <!-- modal pop up form  -->
+      <div class="modal">
+        <div class="modal-form">
+          <!--  form header  -->
+          <div class="form-head">
+            <h3 id="formheading">Create Your project</h3>
+            <i
+              class="fa-regular fa-circle-xmark closebtn"
+              style="font-size: 20px; cursor: pointer; line-height: 1"
+            ></i>
+          </div>
+          <br /><br />
+          <!-- modal pop up scrollable form -->
+          <div class="fillform">
+            <form
+              action="/projectvault/home"
+              method="post"
+              id="projectform"
+              enctype="multipart/form-data"
+            >
+              
+
+              <!-- title -->
+              <label class="modal-label"> Title : </label>
+              <input
+                type="text"
+                placeholder="Project Title"
+                class="modal-input"
+                name="title"
+                id="title"
+                required
+              /><br />
+              <!-- description -->
+              <label class="modal-label">Description : </label>
+              <input
+                type="text"
+                placeholder="Project Description"
+                class="modal-input"
+                name="description"
+                id="description"
+                required
+              /><br />
+              <!-- keywords -->
+              <label class="modal-label">Domain/Keywords : </label>
+              <input
+                type="text"
+                name="keywords"
+                id="keywords"
+                placeholder="eg: AI, healthcare, ML, prediction"
+                required
+                class="modal-input"
+              />
+              <br />
+
+              <!-- partner dropdown -->
+              <label for="partner" class="modal-label"
+                >Choose project Partner:</label
+              >
+              <select name="partner" id="partner" class="modal-input">
+                <option value="none">None</option>
+                <% partners.forEach(partner => { %>
+                <option value="<%= partner._id %>"><%= partner.name %></option>
+                <% }); %></select
+              ><br />
+
+              <!-- mentors dropdown -->
+
+              <label for="mentor" class="modal-label"
+                >Choose project Mentor:</label
+              >
+
+              <select name="mentor" id="mentor" class="modal-input">
+                <% mentors.forEach(mentor => { %>
+                <option value="<%= mentor._id %>"><%= mentor.name %></option>
+                <% }); %></select
+              ><br />
+
+              <!--existing files -->
+              <div class="existing-files" id="existingFilesContainer"></div>
+
+              <!-- Hidden input to send deleted files -->
+              <input type="hidden" name="deletedFiles" id="deletedFiles">
+
+
+              <!-- file upload -->
+              <label class="modal-label">Upload File : </label>
+              <input
+                type="file"
+                name="file"
+                placeholder=".doc,.docx,.ppt,.pdf formats only"
+                
+                class="modal-input"
+              />
+              <br />
+
+              <!-- project url -->
+              <label class="modal-label">Project URL : </label>
+              <input
+                type="text"
+                name="url"
+                id="url"
+                placeholder="eg: github link (if any)"
+                class="modal-input"
+              />
+              <br /><br /><br />
+              <button type="submit" class="createbtn" style="margin-left: 40%">
+                Send for Approval
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+     <!-- view project (student - improved structure, SAME classes & ids) -->
+
+<% projects.forEach(project => { %>
+  <div class="modal view-modal" id="view-<%= project._id %>">
+    <div class="modal-form viewproject">
+
+      <!-- Header -->
+      <div class="form-head">
+        <h3 style="color:darkblue;"><%= project.title %></h3>
+        <i class="fa-regular fa-circle-xmark closebtn"></i>
+      </div>
+
+      <!-- Project Overview -->
+      <div class="project-details">
+
+        <h4>Project Overview</h4>
+
+        <p>
+          <strong>Status:</strong>
+          <%= project.status %>
+        </p>
+
+        <p>
+          <strong>Mentor:</strong>
+          <%= project.mentor.name %>
+        </p>
+
+        <p>
+          <strong>Partners:</strong>
+          <% if (project.partners.length === 0) { %>
+            None
+          <% } else { %>
+            <%= project.partners.map(p => p.name).join(", ") %>
+          <% } %>
+        </p>
+
+        <p>
+          <strong>Keywords:</strong>
+          <%= project.keywords.join(", ") %>
+        </p>
+
+        
+
+        <!-- Description -->
+        <h4>Description</h4>
+        <p>
+          <%= project.description %>
+        </p>
+
+        
+
+        <!-- Links & Files -->
+         
+        <h4>Resources</h4>
+          <div class="resources" style="background-color:rgb(180, 180, 180);border-radius:5px;padding:10px;">
+        <% if (project.projectUrl) { %>
+          <p>
+            <strong>Project Link:</strong>
+            <a href="<%= project.projectUrl %>" target="_blank">Open link</a>
+          </p>
+        <% } %>
+
+        <% if (project.files.length > 0) { %>
+          <p><strong>Files:</strong></p>
+          <ul>
+            <% project.files.forEach(file => { %>
+              <li>
+                <a
+                  href="/projectvault/file/<%= project._id %>/<%= file.filename %>"
+                  target="_blank"
+                >
+                  <%= file.filename %>
+                </a>
+              </li>
+            <% }) %>
+          </ul>
+        <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+<% }) %>
+
+      <% } %> 
+      <% if (user.role === "mentor") { %>
+
+
+
+
+
+      <!-- mentor sidebar -->
+      <div class="sidebar">
+        <div
+          class="sidebar-options"
+          style="background-color: rgb(234, 234, 234)"
+        >
+          <i
+            class="fa-solid fa-house"
+            style="font-size: 16px; font-weight: bold"
+          ></i>
+          <p style="font-size: 16px; font-weight: bold">Home</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/search'">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <p>Search</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/active-projects'">
+          <i class="fa-solid fa-diagram-project"></i>
+          <p>Active Projects</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/contributions'">
+          <i class="fa-solid fa-people-group"></i>
+          <p>Contributions Review </p>
+        </div>
+      </div>
+      <!-- main content of mentor -->
+      <div class="content">
+        <h2>Welcome, <%= user.name %> 😊</h2>
+        <br /><br /><br />
+       
+        <% if (projects.length === 0) { %>
+        <p
+          style="color: grey; text-align: center; opacity: 0.5; font-size: 30px"
+        >
+          You have no projects to review.
+        </p>
+        <% } %>
+
+        <!--project display-->
+        <div class="projects">
+          <% projects.forEach(project => { %>
+
+             <% if (project.status === "pending") { %>
+          <div class="project-card">
+            <div class="project-details">
+            <h3 style="color:darkblue;"><%= project.title %></h3>
+            <p> Created by: <%= project.owner.name %></p>
+
+          <p class="partner">
+  Partners:
+  <%= project.partners.length > 0 ? project.partners.map(p => p.name).join(", ") : "None" %>
+    
+</p>
+
+            
+   
+            </div>
+            <div class="status-and-options">
+            <p class="status <%= project.status %>">
+              Status: <%= project.status %>
+            </p>
+            
+          <button type="button" class="viewbtn" onclick="openMentorModal('<%= project._id %>')" data-id="<%= project._id %>" > <i class="fa-solid fa-magnifying-glass"></i>View Project</button>
+             
+            
+          </div>
+          
+        </div>
+         <% } %>
+        <% }) %>
+        
+        </div>
+
+
+         <!-- view project for mentor-->
+      <% projects.forEach(project => { %>
+      <div class="mentor-modal " id="mentor-view-<%= project._id %>">
+        <div class="mentor-modal-form ">
+          <div class="mentor-form-head">
+            
+            <i class="fa-regular fa-circle-xmark mentor-closebtn" onclick="closeMentorModal(this)"
+  style="cursor:pointer"></i>
+        </div>
+             <h2 style="color:darkblue"><%= project.title %></h2><br>
+             <h4>Project Details:</h4>
+              <div class="mentor-project-details">
+                
+               <p><strong>Mentor(s):</strong> <%= project.mentor.name %></p>
+  
+            
+  
+            <p>
+              <strong>Owner:</strong>
+              <%= project.owner.name %>
+            </p>
+  
+            <p>
+              <strong>Partners:</strong>
+              <% if (project.partners.length === 0) { %>
+                None 
+                <% } else { %>
+                  <%=  project.partners.map(p => p.name).join(", ") %>
+                    <% } %>
+            </p>
+            <p>
+              <strong>Keywords:</strong>
+              <%= project.keywords.join(", ") %>
+            </p>
+  
+            <p>
+              <strong>Status:</strong>
+              <%= project.status %>
+            </p>
+            </div>
+            <p><strong>Created At: </strong> <%= project.createdAt.toDa %></p><br>
+            <h4>Project Description:</h4>
+            <p><%= project.description %></p><br>
+
+
+            <h4>Supporting Files:</h4>
+            <div class="supporting-files" style="background-color:rgb(196, 196, 195);padding:10px;border-radius:5px; margin:10px;">
+  
+            <% if (project.projectUrl) { %>
+            <p>
+              <strong>Project Link:</strong>
+              <a href="<%= project.projectUrl %>" target="_blank"> Open link </a>
+            </p>
+            <% } %> <% if (project.files.length > 0) { %>
+            <p><strong>Files:</strong></p>
+            <ul>
+              <% project.files.forEach(file => { %>
+              <li>
+                <a href="/projectvault/file/<%= project._id %>/<%= file.filename %>" target="_blank"> <%= file.filename %> </a>
+              </li>
+              <% }) %>
+            </ul>
+            <% } %>
+            </div>
+        
+        <div class="mentor-options">
+          <button class="approvebtn" onclick="approveProject('<%= project._id %>')">Approve</button>
+          <button class="rejectbtn" onclick="rejectProject('<%= project._id %>')">Reject</button>
+          
+        </div>
+
+      </div>
+      </div>
+
+        <% }) %>
+        </div>
+     
+      <% } %> 
+
+    </div>
+    <!-- inline JavaScript for mentor functionality-->
+    <script>
+      //open project to view for mentor
+  function openMentorModal(id) {
+    const modal = document.getElementById("mentor-view-" + id);
+    if (!modal) {
+      alert("Mentor modal not found");
+      return;
+    }
+    modal.style.display = "flex";
+  }
+
+  function closeMentorModal(el) {
+    el.closest(".mentor-modal").style.display = "none";
+  }
+
+  //to reject a project
+  function rejectProject(projectId) {
+    const confirmation = confirm(
+      "Are you sure you want to reject this project?\n\nThe student will NOT be able to edit it again."
+    );
+
+    if (!confirmation) return;
+
+    // redirect to backend reject route
+    window.location.href = "/projectvault/mentor/reject/" + projectId;
+  }
+
+  //function to set approve route
+  
+  function approveProject(projectId) {
+    const confirmation = confirm(
+      "Are you sure you want to approve this project?"
+    );
+
+    if (!confirmation) return;
+
+    window.location.href = "/projectvault/mentor/approve/" + projectId;
+  }
+
+
+</script>
+
+    
+    <script src="/script.js"></script>
+  </body>
+</html>

@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="/pvgemini2.png?v=2" type="image/png" />
+    <title>Contributions</title>
+    <link rel="stylesheet" href="/dashstyle.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+      integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
+      crossorigin="anonymous"
+      referrerpolicy="no-referrer"
+    />
+  </head>
+  <body>
+    <div class="main">
+      <div class="navbar">
+        <div class="title">
+          <img
+            src="/pvgemini3.png"
+            alt="logo"
+            class="pvlogo"
+            style="width: 50px; height: 40px"
+          />
+          <h2>ProjectVault</h2>
+        </div>
+        <button class="logout" onclick="location.href='/projectvault/logout'">
+          Logout
+        </button>
+      </div>
+      <% if (user.role === "student") { %>
+      <!-- student sidebar -->
+
+      <div class="sidebar">
+        <div
+          class="sidebar-options"
+          onclick="location.href='/projectvault/home'"
+        >
+          <i
+            class="fa-solid fa-house"
+            style="font-size: 16px; font-weight: bold"
+          ></i>
+          <p style="font-size: 16px; font-weight: bold">Home</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/search'">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <p>Search</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/active-projects'">
+          <i class="fa-solid fa-diagram-project"></i>
+          <p>Active Projects</p>
+        </div>
+        <div class="sidebar-options" style="background-color: rgb(234, 234, 234)">
+          <i class="fa-solid fa-people-group"></i>
+          <p>Contributions</p>
+        </div>
+      </div>
+
+      <!--main content of student-->
+     <div class="content">
+      <% if (submitted) { %>
+  <script>
+    alert("Contribution submitted successfully! Waiting for mentor approval.");
+  </script>
+<% } %>
+
+  <div class="section-header">
+    <h1>My Contributions</h1>
+  </div>
+
+  <% if (!projects || projects.length === 0) { %>
+    <p style="opacity:0.6; font-size:20px;">
+      You have no accepted collaborations yet.
+    </p>
+  <% } %>
+
+  <div class="projects">
+  <% projects.forEach(project => { %>
+
+    <div class="project-card contribution-card">
+
+      <div class="contribution-status">
+        <i class="fa-solid fa-circle status-dot"></i>
+      </div>
+
+      <div class="project-details">
+        <h3 class="project-title"><%= project.title %></h3>
+
+        <p><strong>Owner:</strong> <%= project.owner.name %></p>
+        <p><strong>Mentor:</strong> <%= project.mentor.name %></p>
+        <p><strong>Role:</strong> Contributor</p>
+      </div>
+
+      <div class="contribution-actions">
+        <button class="view-btn"
+          data-project='<%- JSON.stringify(project) %>'
+          onclick="openContributionView(this)">
+          View Project
+        </button>
+
+  <% if (project.latestContribution) { %>
+<% if (project.contributionState === "merged") { %>
+
+    <span class="status-badge merged">
+      Contribution Merged
+    </span>
+
+<% } else if (
+      project.latestContribution.status === "pending" &&
+      !project.latestContribution.mentorFeedback
+   ) { %>
+
+    <button disabled class="disabled-btn">
+      Awaiting Mentor Review
+    </button>
+
+<% } else if (
+      project.latestContribution.status === "approved"
+      && !project.latestContribution.isPublic
+   ) { %>
+
+    <button disabled class="disabled-btn">
+      Awaiting Owner Merge
+    </button>
+
+  <% } else if (project.latestContribution.status === "rejected") { %>
+
+    <span class="status-badge rejected">
+  Contribution Rejected
+</span>
+    <button onclick="deleteContribution('<%= project.latestContribution._id %>')"
+            class="delete-btn">
+      <i class="fa-solid fa-trash"></i> 
+    </button>
+  <% } else { %>
+
+    <% if (project.contributionState !== "merged") { %>
+
+    <button   data-project='<%- JSON.stringify(project) %>'
+  onclick="openContributionModal(this)"
+   class="primary-btn">
+      <%= project.latestContribution.mentorFeedback
+          ? "Resubmit Contribution"
+          : "Submit Contribution" %>
+    </button>
+    <% } %>
+
+  <% } %>
+
+<% } else { %>
+
+  <button   data-project='<%- JSON.stringify(project) %>'
+  onclick="openContributionModal(this)"
+          class="primary-btn">
+    Submit Contribution
+  </button>
+
+<% } %>
+
+      </div>
+
+    </div>
+
+  <% }) %>
+</div>
+
+
+
+
+
+<!-- Contribution View Modal -->
+<div class="contribution-view-modal" id="contributionViewModal">
+  <div class="contribution-view-form">
+
+    <div class="contribution-view-head">
+      <h2 id="cvProjectTitle"></h2>
+      <i class="fa-regular fa-circle-xmark"
+         onclick="closeContributionView()"></i>
+    </div>
+
+    <div class="contribution-view-body" id="cvBody">
+      <!-- injected dynamically -->
+    </div>
+
+  </div>
+</div>
+
+<!-- Submit Contribution Modal -->
+<div class="contribution-submit-modal" id="contributionSubmitModal">
+  <div class="contribution-submit-form">
+
+    <div class="contribution-submit-head">
+      <h2>Submit Contribution</h2>
+      <i class="fa-regular fa-circle-xmark"
+         onclick="closeContributionModal()"></i>
+    </div>
+
+    <div class="contribution-submit-body">
+      <form id="contributionForm" method="POST"  enctype="multipart/form-data">
+
+        <input type="hidden" name="projectId" id="contributionProjectId" />
+
+        <label class="modal-label">Contribution Title</label>
+        <input type="text"
+               name="title"
+               class="modal-input"
+               placeholder="Enter contribution title"
+               required /><br>
+
+        <label class="modal-label">Description</label>
+        <textarea name="description"
+                  class="modal-input"
+                  rows="6"
+                  maxlength="1000"
+                  placeholder="Explain what you are contributing and how it adds value to the project..."
+                  required></textarea>
+        <p id="charCount" class="muted">0 / 1000</p><br>
+
+        <label class="modal-label">Project URL (Optional)</label>
+        <input type="text"
+               name="projectUrl"
+               class="modal-input"
+               placeholder="Live demo link" /><br>
+        
+
+
+        <label class="modal-label">GitHub Link (Optional)</label>
+        <input type="text"
+               name="github"
+               class="modal-input"
+               placeholder="GitHub repository link" /><br>
+
+               <input type="hidden" name="removedFiles" id="removedFilesInput" />
+
+               <div class="file-chips" id="existingFilesContainer"></div>
+
+        <label class="modal-label">Upload Files</label>
+        <input type="file"
+               name="files"
+               multiple
+               class="modal-input" />
+
+        <br />
+
+       <div class="contribution-submit-footer">
+  <button class="primary-btn">
+    Submit for Approval
+  </button>
+</div>
+
+
+      </form>
+    </div>
+
+  </div>
+</div>
+
+
+
+
+         <% } %> 
+
+         <script>
+
+          // Contribution View Modal Functions
+          function openContributionView(button) {
+
+  const project = JSON.parse(button.dataset.project);
+
+  document.getElementById("cvProjectTitle").innerText = project.title;
+
+  const body = document.getElementById("cvBody");
+
+  body.innerHTML = `
+    <div class="cv-section">
+      <h3>Project Details</h3>
+
+      <div class="cv-card">
+        <p><strong>Owner:</strong> ${project.owner.name}</p>
+        <p><strong>Mentor:</strong> ${project.mentor.name}</p>
+        <p><strong>Department:</strong> ${project.owner.department || "-"}</p>
+        <p><strong>Status:</strong> ${project.status}</p>
+        <p><strong>Partners:</strong> ${
+  project.partners && project.partners.length > 0
+  ? project.partners.map(p => p.name).join(", ")
+  : "None"
+}</p>
+
+      </div>
+
+      <div class="cv-card">
+        <p><strong>Description:</strong></p>
+        <p>${project.description || "-"}</p>
+      </div>
+
+      <div class="cv-card">
+        <p><strong>Files:</strong></p>
+        ${
+          project.files && project.files.length > 0
+          ? `<ul>
+${project.files.map(f => 
+  `<li>
+    <a href="/projectvault/file/${project._id}/${f.filename}" target="_blank">
+      ${f.filename}
+    </a>
+  </li>`
+).join("")}
+</ul>
+`
+          : `<p class="cv-empty">No files available.</p>`
+        }
+      </div>
+    </div>
+
+    <div class="cv-section">
+      <h3>Your Contribution</h3>
+
+     ${ project.latestContribution ? `
+
+  <div class="cv-card">
+    <p><strong>Title:</strong> 
+      ${project.latestContribution.changes.title || "-"}
+    </p>
+
+    <p><strong>Description:</strong></p>
+    <p>${project.latestContribution.changes.description || "-"}</p>
+    <p><strong>Version:</strong> ${project.latestContribution.version}</p>
+
+    <p><strong>Status:</strong> 
+      <span class="status ${project.latestContribution.status}">
+        ${project.latestContribution.status}
+      </span>
+    </p>
+
+    
+
+    ${
+      project.latestContribution.files && 
+      project.latestContribution.files.length > 0
+      ? `
+        <p><strong>Files:</strong></p>
+        <ul>
+          ${project.latestContribution.files.map(f => `
+            <li>
+              <a href="/projectvault/file/${project._id}/${f.filename}" target="_blank">
+                ${f.filename}
+              </a>
+            </li>
+          `).join("")}
+        </ul>
+      `
+      : `<p>No files uploaded.</p>`
+    }
+
+    ${
+      project.latestContribution.mentorFeedback
+      ? `
+        <div class="contribution-feedback">
+          <strong>Mentor Feedback:</strong>
+          <p class="muted">
+            "${project.latestContribution.mentorFeedback}"
+          </p>
+        </div>
+      `
+      : ""
+    }
+
+  </div>
+
+` : `
+
+  <div class="cv-card">
+    <p class="cv-empty">
+      You have not submitted any contribution yet.
+    </p>
+  </div>
+
+` }
+    </div>
+  `;
+
+  document.getElementById("contributionViewModal").style.display = "flex";
+}
+
+function closeContributionView() {
+  document.getElementById("contributionViewModal").style.display = "none";
+}
+
+
+// Contribution Modal Functions
+function openContributionModal(button) {
+
+  const project = JSON.parse(button.dataset.project);
+  const form = document.getElementById("contributionForm");
+
+  document.getElementById("contributionProjectId").value = project._id;
+  form.action = `/projectvault/contributions/submit/${project._id}`;
+
+  const titleInput = form.querySelector("input[name='title']");
+  const descInput = form.querySelector("textarea[name='description']");
+  const projectUrlInput = form.querySelector("input[name='projectUrl']");
+  const githubInput = form.querySelector("input[name='github']");
+
+  // Reset form
+  form.reset();
+
+  // Prefill if resubmitting
+  if (project.latestContribution) {
+
+    const lc = project.latestContribution;
+
+    titleInput.value = lc.changes?.title || "";
+    descInput.value = lc.changes?.description || "";
+    projectUrlInput.value = lc.changes?.projectUrl || "";
+    githubInput.value = lc.changes?.github || "";
+  }
+
+  //  Character counter logic (OUTSIDE IF)
+  const counter = document.getElementById("charCount");
+
+  counter.textContent = `${descInput.value.length} / 1000`;
+
+  descInput.oninput = function () {
+    counter.textContent = `${this.value.length} / 1000`;
+  };
+
+  // File chips
+  const container = document.getElementById("existingFilesContainer");
+  container.innerHTML = "";
+
+  if (project.latestContribution &&
+      project.latestContribution.files &&
+      project.latestContribution.files.length > 0) {
+
+    project.latestContribution.files.forEach(file => {
+
+      const chip = document.createElement("div");
+      chip.className = "file-chip";
+
+      chip.innerHTML = `
+        <span>${file.filename}</span>
+        <button type="button"
+          onclick="deleteFile('${project.latestContribution._id}', '${file.filename}', this)">
+          ✕
+        </button>
+      `;
+
+      container.appendChild(chip);
+    });
+  }
+
+  document.getElementById("contributionSubmitModal").style.display = "flex";
+}
+let removedFiles = [];
+
+function deleteFile(versionId, filename, button) {
+
+  // Add to removal array
+  removedFiles.push(filename);
+
+  // Update hidden input
+  document.getElementById("removedFilesInput").value =
+    JSON.stringify(removedFiles);
+
+  // Remove chip visually
+  button.parentElement.remove();
+}
+
+function closeContributionModal() {
+  document.getElementById("contributionSubmitModal").style.display = "none";
+}
+// Delete rejected contribution
+function deleteContribution(versionId) {
+  if (confirm("Are you sure you want to delete this rejected contribution?")) {
+    const form = document.createElement("form");
+    form.method = "POST";
+    form.action = `/projectvault/contributions/delete/${versionId}`;
+    document.body.appendChild(form);
+    form.submit();
+  }
+}
+
+         </script>
+
+
+
+
+
+
+
+
+
+<!--mentor section-->
+      <% if (user.role === "mentor") { %>
+
+
+
+
+
+      <!-- mentor sidebar -->
+      <div class="sidebar">
+        <div
+          class="sidebar-options"
+            onclick="location.href='/projectvault/dashboard'"
+        >
+          <i
+            class="fa-solid fa-house"
+            style="font-size: 16px; font-weight: bold"
+          ></i>
+          <p style="font-size: 16px; font-weight: bold">Home</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/search'">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <p>Search</p>
+        </div>
+        <div class="sidebar-options" onclick="location.href='/projectvault/active-projects'">
+          <i class="fa-solid fa-diagram-project"></i>
+          <p>Active Projects</p>
+        </div>
+        <div class="sidebar-options" style="background-color: rgb(234, 234, 234)">
+          <i class="fa-solid fa-people-group"></i>
+          <p>Contributions Review </p>
+        </div>
+      </div>
+
+      <!-- main content of mentor -->
+      <div class="content">
+  <div class="section-header">
+    <h1>Contributions Review</h1>
+  </div>
+
+  <% if (!approvals || approvals.length === 0) { %>
+    <p style="opacity:0.6; font-size:18px;">
+      No contributions awaiting review.
+    </p>
+  <% } %>
+
+  <div class="projects">
+   <% approvals.forEach(approval => { 
+     if (!approval.versionId) return; 
+
+     const version = approval.versionId;
+     if (!version.projectId) return;
+
+     const proj = version.projectId;
+%>
+
+      <div class="project-card contribution-card">
+
+        <div class="project-details">
+
+          <h3 class="project-title"><%= proj.title %></h3>
+
+          <p><strong>Contributor:</strong> 
+            <%= version.contributor.name %>
+          </p>
+
+          <p><strong>Department:</strong> 
+            <%= version.contributor.department %>
+          </p>
+
+          <p><strong>Version:</strong> <%= version.version %></p>
+
+          <p><strong>Submitted On:</strong> 
+            <%= version.updatedAt.toDateString() %>
+          </p>
+
+        </div>
+
+        <div class="contribution-actions">
+         <button class="primary-btn"
+  data-version='<%- JSON.stringify(version) %>'
+  onclick="openMentorReview(this)">
+  Review
+</button>
+        </div>
+
+      </div>
+
+    <% }) %>
+  </div>
+</div>
+
+<!-- Mentor Review Modal -->
+<div class="mentor-review-modal" id="mentorReviewModal">
+  <div class="mentor-review-container">
+
+    <div class="mentor-review-header">
+      <h2 id="mrProjectTitle"></h2>
+      <i class="fa-regular fa-circle-xmark"
+         onclick="closeMentorReview()"></i>
+    </div>
+
+    <div class="mentor-review-body" id="mrBody">
+      <!-- Injected dynamically -->
+    </div>
+
+   <div class="mentor-review-actions">
+
+  <div class="feedback-section">
+    <label><strong>Mentor Feedback (for review):</strong></label>
+    <textarea name="feedback"
+              id="mentorFeedback"
+              placeholder="Write feedback if requesting changes..."></textarea>
+  </div>
+
+  <div class="button-group">
+    <form id="approveForm" method="POST">
+      <button type="submit" class="approve-btn">Approve</button>
+    </form>
+
+    <form id="reviewForm" method="POST">
+      <button type="submit" class="review-btn">Needs Review</button>
+    </form>
+
+    <form id="rejectForm" method="POST">
+      <button type="submit" class="reject-btn">Reject</button>
+    </form>
+  </div>
+
+</div>
+  </div>
+</div>
+
+        <% } %>
+       
+    </div>
+     <script>
+// Mentor Review Modal Functions
+  function openMentorReview(button) {
+
+  const version = JSON.parse(button.dataset.version);
+  const project = version.projectId;
+
+  document.getElementById("mrProjectTitle").innerText = project.title;
+
+  const body = document.getElementById("mrBody");
+
+  body.innerHTML = `
+
+    <!-- SECTION 1: CONTRIBUTION -->
+    <div class="mr-section">
+      <h3>Contribution Submission</h3>
+
+      <div class="mr-card">
+        <p><strong>Contributor:</strong> ${version.contributor.name}</p>
+        <p><strong>Version:</strong> ${version.version}</p>
+        <p><strong>Status:</strong> ${version.status}</p>
+      </div>
+
+      <div class="mr-card">
+        <p><strong>Title:</strong></p>
+        <p>${version.changes?.title || "-"}</p>
+
+        <p><strong>Description:</strong></p>
+        <p>${version.changes?.description || "-"}</p>
+
+        ${version.changes?.projectUrl ? 
+          `<p><strong>Project URL:</strong> 
+           <a href="${version.changes.projectUrl}" target="_blank">
+             Open Link
+           </a></p>` : ""}
+
+        ${version.changes?.github ? 
+          `<p><strong>GitHub:</strong> 
+           <a href="${version.changes.github}" target="_blank">
+             View Repo
+           </a></p>` : ""}
+      </div>
+
+      <div class="mr-card">
+        <p><strong>Contribution Files:</strong></p>
+        ${
+          version.files && version.files.length > 0
+          ? `<ul>
+              ${version.files.map(f => `
+                <li>
+                  <a href="/projectvault/file/${project._id}/${f.filename}" target="_blank">
+                    ${f.filename}
+                  </a>
+                </li>
+              `).join("")}
+            </ul>`
+          : `<p class="cv-empty">No files uploaded.</p>`
+        }
+      </div>
+    </div>
+
+
+    <!-- SECTION 2: ORIGINAL PROJECT -->
+    <div class="mr-section">
+      <h3>Original Project Details</h3>
+
+      <div class="mr-card">
+        <p><strong>Owner:</strong> ${project.owner.name}</p>
+        <p><strong>Department:</strong> ${project.owner.department || "-"}</p>
+        <p><strong>Status:</strong> ${project.status}</p>
+      </div>
+
+      <div class="mr-card">
+        <p><strong>Description:</strong></p>
+        <p>${project.description || "-"}</p>
+      </div>
+
+      <div class="mr-card">
+        <p><strong>Project Files:</strong></p>
+        ${
+          project.files && project.files.length > 0
+          ? `<ul>
+              ${project.files.map(f => `
+                <li>
+                  <a href="/projectvault/file/${project._id}/${f.filename}" target="_blank">
+                    ${f.filename}
+                  </a>
+                </li>
+              `).join("")}
+            </ul>`
+          : `<p class="cv-empty">No files available.</p>`
+        }
+      </div>
+    </div>
+  `;
+
+  
+    document.getElementById("approveForm").action =
+    "/projectvault/contributions/approve/" + version._id;
+
+  document.getElementById("rejectForm").action =
+    "/projectvault/contributions/reject/" + version._id;
+
+  document.getElementById("reviewForm").action =
+    "/projectvault/contributions/review/" + version._id;
+
+  setupMentorActions();
+  document.getElementById("mentorReviewModal").style.display = "flex";
+}
+
+function closeMentorReview() {
+  document.getElementById("mentorReviewModal").style.display = "none";
+  
+
+}
+
+function setupMentorActions() {
+
+  // APPROVE
+  document.getElementById("approveForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    if (confirm("Are you sure you want to APPROVE this contribution?")) {
+      this.submit();
+    }
+  });
+
+  // REJECT
+  document.getElementById("rejectForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    if (confirm("Are you sure you want to REJECT this contribution?")) {
+      this.submit();
+    }
+  });
+
+  // NEEDS REVIEW
+  document.getElementById("reviewForm").addEventListener("submit", function(e) {
+    e.preventDefault();
+
+    const feedback = document.getElementById("mentorFeedback").value.trim();
+
+    if (!feedback) {
+      alert("Please provide feedback before requesting changes.");
+      return;
+    }
+
+    if (confirm("Send this feedback to contributor?")) {
+
+      // attach feedback input dynamically
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = "feedback";
+      input.value = feedback;
+      this.appendChild(input);
+
+      this.submit();
+    }
+  });
+}
+          </script>
+    </body>
+    </html>
