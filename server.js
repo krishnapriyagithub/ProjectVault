@@ -561,14 +561,18 @@ const pendingRequests = await CollabRequest.aggregate([
   }
 ]);
 
+
 // Convert to lookup map
 const pendingMap = {};
 pendingRequests.forEach(r => {
   pendingMap[r._id.toString()] = r.count;
 });
+
 projects.forEach(p => {
-  p.publicContributions = mergedMap[p._id.toString()] || [];
+  p.pendingRequests = pendingMap[p._id.toString()] || 0;
+  
 });
+
 
 
 // Only consider projects owned by logged in user

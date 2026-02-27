@@ -82,10 +82,10 @@
   <div class="project-card-top">
     
     <!--collaboration request handling badge-->
-    <% if (project.owner && project.owner._id.toString() === user._id.toString() && project.pendingCollabCount > 0) { %>
+    <% if (project.owner && project.owner._id.toString() === user._id.toString() && project.pendingRequests > 0) { %>
       <div class="collab-badge">
         <span class="badge-text">
-          <%= project.pendingCollabCount %> Pending Collaboration Request<%= project.pendingCollabCount > 1 ? 's' : '' %>
+          <%= project.pendingRequests %> Pending Collaboration Request<%= project.pendingRequests > 1 ? 's' : '' %>
         </span>
         <span class="view-link" onclick="openCollabRequests('<%= project._id %>')">
           View
